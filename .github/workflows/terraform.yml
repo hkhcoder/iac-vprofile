@@ -42,7 +42,7 @@ jobs:
       - name: Terraform Validate
         id: validate
         run: terraform validate
-      - name: Terraform Plan
+      - name: Terraform Plan1
         id: plan
         run: terraform plan -no-color -input=false -out plantfile
         continue-on-error: true
