@@ -1,0 +1,54 @@
+---
+name: Terraform Iac
+on:
+  push:
+    branches:
+      - main
+      - stage
+    paths:
+      - ./terraform/**
+  pull_request:
+    branches:
+      - main
+      - stage
+    paths:
+      - ./terraform/**
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  BUCKET_TF_STATE: gitopsterrastate
+  TF_VAR_region: us-east-1
+  TF_VAR_clusterName: vprofile-eks
+jobs:
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: ./terraform
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v2
+      - name: Terraform Init -backend-config="bucket=$BUCKET_TF_STATE"
+        id: init
+        run: terraform init
+      - name: Terraform Format
+        id: fmt
+        run: terraform fmt -check
+      - name: Terraform Validate
+        id: validate
+        run: terraform validate
+      - name: Terraform Plan1
+        id: plan
+        run: terraform plan -no-color -input=false -out plantfile
+        continue-on-error: true
+      - name: Terraform Show Plan
+        if: steps.plan.outcome == 'failure'
+        run: exit 1
+      - name: Terraform Apply
+        if: github.ref == 'refs/heads/main'
+        run: terraform apply -auto-approve
